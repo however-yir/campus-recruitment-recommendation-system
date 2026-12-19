@@ -16,6 +16,18 @@ module.exports = {
     // publicPath:"././",
 	// 9870
     publicPath: publicPath(),
+    css: {
+        loaderOptions: {
+            scss: {
+                // Vue 2 accepts both selectors, but Dart Sass cannot parse /deep/.
+                additionalData(source, { resourcePath }) {
+                    return resourcePath.endsWith('.vue')
+                        ? source.replace(/(^|\s)\/deep\/(?=[\s.])/g, '$1::v-deep ')
+                        : source
+                }
+            }
+        }
+    },
     // 国际化配置 使用其它语言，默认情况下中文语言包依旧是被引入的
     configureWebpack: {
         // plugins: [
@@ -45,6 +57,11 @@ lintOnSave: false,
         }
     },
 chainWebpack(config) {
+    // Terser 1 uses an unavailable MD4 cache key with modern Node. Keep minification enabled.
+    config.optimization.minimizer('terser').tap(args => {
+        args[0].cache = false
+        return args
+    })
     config.module
       .rule('svg')
       .exclude.add(resolve('src/icons'))

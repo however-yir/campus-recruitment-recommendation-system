@@ -21,3 +21,27 @@ jobs:
 
       - name: Compile
         run: mvn -B -ntp -DskipTests package
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/main/resources/front/front
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/main/resources/front/front/package-lock.json
+      - run: npm ci
+      - run: ./node_modules/.bin/eslint vue.config.js
+      - run: npm run build
+      - name: Verify generated page and scoped Vue styles
+        run: |
+          test -s dist/index.html
+          grep -Eq '\.el-table\[data-v-[^]]+\] +\.el-table__header-wrapper' dist/css/app.*.css
+          if grep -Eq '/deep/|::v-deep' dist/css/app.*.css; then
+            echo 'Uncompiled Vue selector in production CSS' >&2
+            exit 1
+          fi
